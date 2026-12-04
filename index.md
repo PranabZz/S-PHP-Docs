@@ -1,34 +1,46 @@
 ---
-# https://vitepress.dev/reference/default-theme-home-page
 layout: home
 
 hero:
-  name: "S-PHP Documentation"
-  text: "A Lightweight PHP Framework"
-  tagline: "Simplifying Web Development with Efficiency and Security"
+  name: "S-PHP 3"
+  text: "Build fast. Stay lightweight."
+  tagline: "A lightweight, zero-bloat MVC PHP framework with routing, multi-DB models, queues & workers, auth, reusable UI components, and a live CLI dev dashboard."
+  image:
+    src: /logo.png
+    alt: S-PHP 3 Logo
   actions:
     - theme: brand
       text: Get Started
       link: /getting-started/installation
-
-      
+    - theme: alt
+      text: What's New in v3
+      link: /introduction/what-is-sphp
+    - theme: alt
+      text: GitHub
+      link: https://github.com/PranabZz/S-PHP
 
 features:
-  - title: Lightweight and Efficient
-    details: S-PHP is designed to be minimal, fast, and easy to use, making it perfect for small to medium-scale projects without unnecessary bloat.
+  - title: Live Dev Dashboard (php do up)
+    details: Run your PHP server, queue worker, live error/debug log tail, and CPU/RAM monitor together in a single interactive terminal UI.
+    link: /cli/commands
 
-  - title: Built-in Security Features
-    details: Protect your application with CSRF protection, input sanitization, and error handling out of the box.
+  - title: Multi-Database & Migrations
+    details: Zero-config SQLite out of the box with seamless MySQL and PostgreSQL support, timestamped SQL migrations, static models, count(), and paginate().
+    link: /database/connection
 
-  - title: Simple Database Management
-    details: Connect, query, and manage your MySQL databases effortlessly with our intuitive database connection setup.
+  - title: DB-Backed Queues & Workers
+    details: Atomic job locking (BEGIN IMMEDIATE on SQLite, FOR UPDATE SKIP LOCKED on MySQL/Postgres), automatic retries with backoff, crash recovery, and failed_jobs CLI tooling.
+    link: /features/queues
 
-  - title: Custom Routing and Redirection
-    details: Define custom routes and easily handle redirections with optional flash messaging for better user experience.
+  - title: Auth & API Bearer Tokens
+    details: Full session auth (login, registration, profile settings, password reset, HMAC-signed email verification) plus SHA-256 hashed Bearer tokens for /api/* routes.
+    link: /features/authentication
 
-  - title: Debugging Made Easy
-    details: Use the built-in `dd()` function to inspect and debug your arrays and variables during development.
+  - title: Router, Validation & Security
+    details: Full REST verbs with _method spoofing, route groups, middleware chains, automatic CSRF validation on web routes, pipe-delimited Request::validate(), and an interactive debug error page.
+    link: /core-concepts/routing
 
-  - title: Modular Structure
-    details: S-PHP follows a modular structure, allowing developers to organize their code and scale their projects efficiently.
+  - title: Views, UI Components & Services
+    details: Build pages with @layout() and @component() (button, input, badge, theme-toggle, bottom-right toaster), ESMTP mail with local log mode, DB cache(), and priority events.
+    link: /core-concepts/views-and-ui
 ---

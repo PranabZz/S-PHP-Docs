@@ -1,61 +1,119 @@
-# Defining Routes in S-PHP
+# Routing
 
-In S-PHP, routes are defined using the `Router` class, which is responsible for mapping URL paths to controller actions. Routes can be configured with HTTP methods (GET, POST, etc.), controllers, controller methods, and middleware.
+S-PHP 3 routes HTTP requests through `Sphp\Core\Router`. Entrypoint `public/index.php` automatically splits traffic between two route files:
 
-Here’s an explanation of how routes are defined and how they work in your S-PHP project.
+- Requests whose path starts with `/api` are handled by **`app/router/api.php`**.
+- All other requests are handled by **`app/router/web.php`**.
 
-## Example of Defining Routes
+## HTTP Methods & Method Spoofing
+
+`Router` supports five HTTP verbs:
+
+```php
+$router->get('/posts', PostController::class, 'index');
+$router->post('/posts', PostController::class, 'store');
+$router->put('/posts/{id}', PostController::class, 'update');
+$router->patch('/posts/{id}', PostController::class, 'patch');
+$router->delete('/posts/{id}', PostController::class, 'destroy');
+```
+
+Because HTML `<form>` elements only send `GET` and `POST`, `Request::method()` automatically supports spoofing `PUT`, `PATCH`, and `DELETE` on `POST` requests using either:
+
+- A hidden form field: `<input type="hidden" name="_method" value="DELETE">`
+- An HTTP header: `X-HTTP-Method-Override: PUT`
+
+## Dynamic Route Parameters
+
+Use `{param}` placeholders in route paths. Matched values are passed as positional arguments to your controller method in order:
+
+```php
+$router->get('/users/{id}/posts/{slug}', PostController::class, 'show');
+```
+
+```php
+public function show($id, $slug)
+{
+    // $id and $slug receive the matched URL segments
+}
+```
+
+## Route Groups & Middleware Chains
+
+Use `group()` to share a path `prefix` and/or `middleware` list across routes. Groups can be nested cleanly:
 
 ```php
 <?php
 
-use App\Middleware\Middleware;
-use App\Middleware\GuestMiddleware;
-use App\Core\Router;
-use App\Controllers\HomeController;
-use App\Controllers\Auth\LoginController;
+use App\Controllers\PostController;
+use App\Middleware\AuthenticatedUser;
+use App\Middleware\VerifiedUser;
+use Sphp\Core\Router;
 
 $router = new Router();
 
-// Define GET routes
-$router->get('/home', HomeController::class, 'index', Middleware::class);
-$router->get('/', HomeController::class, 'index', Middleware::class);
-$router->get('/login', LoginController::class, 'index' ,GuestMiddleware::class);
+$router->group([
+    'prefix' => '/posts',
+    'middleware' => [AuthenticatedUser::class, VerifiedUser::class],
+], function (Router $r) {
+    $r->get('/', PostController::class, 'index');
+    $r->post('/', PostController::class, 'store');
+    $r->put('/{id}', PostController::class, 'update');
+    $r->delete('/{id}', PostController::class, 'destroy');
+});
 
-// Define POST routes
-$router->post('/login', LoginController::class, 'login');
-$router->post('/logout', LoginController::class, 'logout');
-$router->post('/create', HomeController::class, 'create');
-$router->post('/update/{id}', HomeController::class, 'update');
-$router->post('/delete/{id}', HomeController::class, 'delete');
-
-// Define dynamic routes with parameters
-$router->get('/edit/{id}', HomeController::class, 'edit');
-
-// Dispatch the router to handle requests
 $router->dispatch();
-``` 
-<br/>
+```
 
---- 
+You can also attach a single middleware class or an array of middleware classes directly as the fourth argument of any route:
 
-<br/>
+```php
+$router->get('/dashboard', DashboardController::class, 'index', AuthenticatedUser::class);
+$router->post('/admin/reset', AdminController::class, 'reset', [
+    AuthenticatedUser::class,
+    VerifiedUser::class,
+]);
+```
 
-# Explanation of Route Definition
+## API Routes & CORS Preflight (`app/router/api.php`)
 
+Routes under `/api/*` live in `app/router/api.php`. `Router::dispatch()` automatically handles `OPTIONS` CORS preflight requests on `/api/*` with `204 No Content`.
 
-### HTTP Methods:
+```php
+<?php
 
-`get()` is used for defining routes that handle GET requests.
-`post()` is used for defining routes that handle POST requests.
-You can define other HTTP methods like PUT or DELETE as needed by replacing `get()` and `post()` accordingly.
-Path: The first argument is the URL path (e.g., /home, /login, /edit/{id}). Paths can also include dynamic parameters, such as {id}, which can be accessed in the controller.
+use App\Controllers\Api\AuthApiController;
+use App\Controllers\HomeController;
+use App\Middleware\Api;
+use App\Middleware\ApiAuth;
+use Sphp\Core\Router;
 
-`Controller and Method:` The second and third arguments specify the controller and method to call when the route is matched. For example, HomeController::class refers to the HomeController, and 'index' specifies the index() method within that controller.
+$api = new Router();
 
-`Middleware:` The optional fourth argument specifies the middleware to apply to the route. Middleware acts as a filter before the request is passed to the controller method. In this example:
+$api->group(['prefix' => '/api', 'middleware' => [Api::class]], function (Router $r) {
+    $r->get('/welcome', HomeController::class, 'welcome');
+    $r->get('/health', HomeController::class, 'health');
+    $r->post('/login', AuthApiController::class, 'login');
 
-> Middleware::class is applied to the /home and / routes.GuestMiddleware::class is applied to the /login route to ensure that guests (unauthenticated users) can access the login page. Dynamic Route Parameters: Some routes may contain dynamic parameters, such as /edit/{id}, where {id} is a placeholder for an actual value. These values are passed to the controller method when the route is matched.
+    $r->group(['middleware' => [ApiAuth::class]], function (Router $auth) {
+        $auth->get('/me', AuthApiController::class, 'me');
+        $auth->post('/logout', AuthApiController::class, 'logout');
+    });
+});
 
-## Handling the Request
-After defining all the routes, the dispatch() method is called to process the incoming request. This method checks the requested URL and matches it with the defined routes. If a match is found, it executes the corresponding controller method.
+$api->dispatch();
+```
+
+## Automatic CSRF Protection
+
+Every non-`/api` state-changing request (`POST`, `PUT`, `PATCH`, `DELETE`) is automatically checked for a valid CSRF token before middleware or controllers run.
+
+- Include `<?php csrf(); ?>` inside HTML forms (submits `$_POST['csrf_token']`), **or**
+- Send the token via the `X-CSRF-Token` request header for AJAX calls.
+
+If the token is missing or invalid, S-PHP 3 responds with HTTP `419`—returning JSON for JSON/AJAX requests, or redirecting back with a flash error message for browser requests.
+
+## 404 & 403 Responses
+
+- **Unmatched route (`404`)**: Returns JSON `{"error": "Not Found"}` for `/api/*` or JSON requests; otherwise renders `app/views/404.html`.
+- **Blocked middleware (`403`)**: When a middleware's `handle()` returns `false`, returns JSON `{"error": "Forbidden"}` for JSON requests or renders `app/views/403.html`.
+- **Previous URL tracking**: On every matched `GET` route, `Router` updates `$_SESSION['previous_url']` and `$_SESSION['current_url']`.

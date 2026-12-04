@@ -1,40 +1,107 @@
-# Database Configuration in S-PHP
+# Configuration
 
-In the S-PHP framework, the database connection settings are stored in the `app/config/config.php` file. This file plays an important role in configuring your application's connection to the database. Below is an example of how to set up the database connection:
+S-PHP 3 is configured via a `.env` file in the project root, loaded automatically by `Sphp/function.php` and mapped into an array by `app/config/config.php`.
 
-## Example of `app/config/config.php`:
+## Environment File (`.env`)
 
-```php
-<?php
-/* Here we keep our database host and the database we will be using for the project
-*/
-return [
-    'host' => '', // Your Host 
-    'database' => '', // Database name
-    'username' => '', // MySql username
-    'password' => '' // MySql password
-];
+Copy `.env.example` to `.env` to customize your environment:
+
+```bash
+cp .env.example .env
 ```
 
-# Explanation of Configuration Fields:
+```ini
+# Database configuration
+# Supported drivers: sqlite, mysql, pgsql
+DB_CONNECTION = sqlite
 
-`host` : This specifies the database server's host address. For most local development setups, this will be localhost. If you're using a different server, replace localhost with the appropriate host address (e.g., 127.0.0.1 or an IP address).
+# For SQLite:
+DB_DATABASE = app/Database/database.sqlite
 
-`database` : This is the name of the database your application will connect to. In the example above, the database name is start. Replace it with the name of your actual database.
+# For MySQL / PostgreSQL:
+# DB_HOST = 127.0.0.1
+# DB_PORT = 3306
+# DB_DATABASE = sphp
+# DB_USERNAME = sphpuser
+# DB_PASSWORD = dbpassword
+# DB_ROOT_PASSWORD = dbrootpassword
+# COMPOSE_PROFILES = ${DB_CONNECTION}
 
-`username` : This is the username required for connecting to the database. In many local environments, the default is usually root. However, if you're using a different database user, make sure to replace it accordingly.
+# Application settings
+APP_ENV = local
+APP_DEBUG = true
+APP_NAME = S-PHP
+APP_TIMEZONE = UTC
+APP_KEY = your-secret-key
+APP_URL = http://127.0.0.1:8000
+APP_PORT = 8000
 
-`password` : The password associated with the database username. The example shows root as the password, but this should be changed to the actual password for your database user.
+# Mail configuration
+# Supported mailers: smtp, log (log writes rendered emails to public/storage/logs/debug.log)
+MAIL_MAILER = log
+MAIL_HOST = 127.0.0.1
+MAIL_PORT = 1025
+MAIL_USERNAME =
+MAIL_PASSWORD =
+# Encryption: tls, ssl, or none (use none for local Mailpit/Mailhog)
+MAIL_ENCRYPTION = none
+MAIL_FROM_ADDRESS = hello@sphp.local
+MAIL_FROM_NAME = S-PHP
+```
 
----
+### How `.env` Loading Works
 
-# How It Works
+- `loadEnv()` runs automatically when `Sphp/function.php` is loaded.
+- If `.env` does not exist, S-PHP 3 gracefully falls back to `.env.example`.
+- Existing system/container environment variables are never overwritten, making Docker and CI overrides seamless.
+- `env('KEY', $default)` automatically casts `'true'` / `'false'` to booleans, `'null'` to `null`, and `'empty'` to `''`.
 
-This configuration file provides the essential details for your application to establish a connection with a MySQL database. The framework uses these values to communicate with the database and perform operations like querying, inserting, updating, and deleting data.
+## Environment Variable Reference
 
-Important Notes:
-Security: Always be cautious when handling sensitive information like database credentials. Ensure this configuration file is never exposed publicly or checked into version control. It's a good practice to use environment variables for sensitive data in a production environment.
+### Database
 
-Further Customization: You can modify this configuration file later to include additional settings like port numbers, charset, or connection timeouts if needed.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DB_CONNECTION` | `sqlite` | Driver: `sqlite`, `mysql`, or `pgsql` (`postgres`, `postgresql`). |
+| `DB_DATABASE` | `app/Database/database.sqlite` | SQLite file path (or `:memory:`), or database name for MySQL/PostgreSQL. |
+| `DB_HOST` | `127.0.0.1` | Database host for MySQL/PostgreSQL. |
+| `DB_PORT` | `3306` / `5432` | Port (`5432` when `DB_CONNECTION=pgsql`, otherwise `3306`). |
+| `DB_USERNAME` | `root` / `postgres` | Database username. |
+| `DB_PASSWORD` | `''` | Database password. |
 
-Note: This is a basic configuration for local development. For production environments, consider using more secure connection practices like using environment variables or an encrypted connection.
+### Application
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `APP_ENV` | `''` | Set to `production` to disable debug pages when `APP_DEBUG` is unset. |
+| `APP_DEBUG` | `true` | Enables (`true`) or disables (`false`) the interactive debug error page and verbose JSON traces. |
+| `APP_NAME` | `S-PHP` | Application display name used in outgoing emails. |
+| `APP_KEY` | *(path hash fallback)* | Secret key used for HMAC-SHA256 email verification signatures. Always set a strong random value in production. |
+| `APP_URL` | `http://127.0.0.1:<APP_PORT>` | Base URL used when generating password reset and verification links. |
+| `APP_PORT` | `8000` | Default HTTP port for `php do up` and Docker Compose. |
+
+### Mail
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `MAIL_MAILER` | `smtp` (`log` in `.env.example`) | `smtp` for real ESMTP delivery or `log` to append rendered emails to `public/storage/logs/debug.log`. |
+| `MAIL_HOST` | `smtp.gmail.com` | SMTP server hostname. |
+| `MAIL_PORT` | `587` | SMTP port (`587` for TLS, `465` for SSL, `1025` for local Mailpit/Mailhog). |
+| `MAIL_USERNAME` | `''` | SMTP auth username (leave empty for unauthenticated local servers). |
+| `MAIL_PASSWORD` | `''` | SMTP auth password. |
+| `MAIL_ENCRYPTION` | `tls` | `tls` (STARTTLS), `ssl`, or `none`. |
+| `MAIL_FROM_ADDRESS` | `MAIL_USERNAME` fallback | Default sender email address. |
+| `MAIL_LOG_PATH` | `public/storage/logs/debug.log` | Custom log file path when `MAIL_MAILER=log`. |
+
+## Application Config (`app/config/config.php`)
+
+`app/config/config.php` reads these `.env` keys into a configuration array registered as the `config` singleton in `bootstrap/app.php`:
+
+```php
+$config = app('config');
+$db = app('db'); // Shared Sphp\Core\Database instance
+```
+
+::: warning Security Reminder
+Never commit your `.env` file to version control. Always set a unique `APP_KEY` and set `APP_DEBUG=false` and `APP_ENV=production` in production deployments.
+:::

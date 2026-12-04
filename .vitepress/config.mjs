@@ -1,22 +1,38 @@
 import { defineConfig } from 'vitepress'
 
-// https://vitepress.dev/reference/site-config
 export default defineConfig({
-  title: "S-PHP Documentation",
-  description: "PHP lightweight framework",
+  title: 'S-PHP 3',
+  description: 'A lightweight, zero-bloat MVC PHP framework with routing, multi-DB models, queues & workers, auth, UI components, and a live CLI dev dashboard.',
+  head: [
+    ['link', { rel: 'icon', type: 'image/png', href: '/logo.png' }]
+  ],
   themeConfig: {
-    // https://vitepress.dev/reference/default-theme-config
+    logo: '/logo.png',
+    siteTitle: 'S-PHP 3',
+
+    search: {
+      provider: 'local'
+    },
+
     nav: [
       { text: 'Home', link: '/' },
-      { text: 'Getting Started', link: '/getting-started/installation' },
-      { text: 'GitHub', link: 'https://github.com/PranabZz/S-PHP' }
+      { text: 'Guide', link: '/getting-started/installation' },
+      { text: 'CLI', link: '/cli/commands' },
+      {
+        text: 'v3.0',
+        items: [
+          { text: 'What is S-PHP 3?', link: '/introduction/what-is-sphp' },
+          { text: 'Key Features', link: '/introduction/features' },
+          { text: 'Releases', link: 'https://github.com/PranabZz/S-PHP/releases' }
+        ]
+      }
     ],
 
     sidebar: [
       {
         text: 'Introduction',
         items: [
-          { text: 'What is S-PHP?', link: '/introduction/what-is-sphp' },
+          { text: 'What is S-PHP 3?', link: '/introduction/what-is-sphp' },
           { text: 'Key Features', link: '/introduction/features' },
           { text: 'Directory Structure', link: '/introduction/directory-structure' }
         ]
@@ -24,52 +40,58 @@ export default defineConfig({
       {
         text: 'Getting Started',
         items: [
-          { text: 'Installation', link: '/getting-started/installation' },
-          { text: 'Configuration', link: '/getting-started/configuration' },
+          { text: 'Installation & Docker', link: '/getting-started/installation' },
+          { text: 'Configuration', link: '/getting-started/configuration' }
         ]
       },
       {
         text: 'Core Concepts',
         items: [
           { text: 'Routing', link: '/core-concepts/routing' },
-          { text: 'Controllers', link: '/core-concepts/controllers' },
+          { text: 'Controllers & APIs', link: '/core-concepts/controllers' },
+          { text: 'Request & Validation', link: '/core-concepts/request-and-validation' },
+          { text: 'Views & UI Components', link: '/core-concepts/views-and-ui' },
+          { text: 'Error Handling', link: '/core-concepts/error-handling' }
         ]
       },
       {
         text: 'Database',
         items: [
-          { text: 'Database Connection', link: '/database/connection' },
-          { text: 'CRUD Operations', link: '/database/crud' }
+          { text: 'Connections & Migrations', link: '/database/connection' },
+          { text: 'Models & CRUD', link: '/database/crud' }
         ]
       },
       {
-        text: 'Utilities',
+        text: 'Application Features',
         items: [
+          { text: 'Authentication & API Tokens', link: '/features/authentication' },
+          { text: 'Queues & Workers', link: '/features/queues' },
+          { text: 'Mail, Cache & Events', link: '/features/mail-cache-events' }
+        ]
+      },
+      {
+        text: 'Tooling & Reference',
+        items: [
+          { text: 'CLI & Live Dev Dashboard', link: '/cli/commands' },
           { text: 'Helper Functions', link: '/utilities/helper-functions' },
+          { text: 'Middleware & Container', link: '/advanced/custom-middleware' }
         ]
       },
       {
-        text: 'Commands',
+        text: 'Community',
         items: [
-          { text: 'CLI Commands', link: '/cli/commands' },
-        ]
-      },
-      {
-        text: 'Advanced Topics',
-        items: [
-          { text: 'Custom Middleware', link: '/advanced/custom-middleware' },
-        ]
-      },
-      {
-        text: 'Contribution',
-        items: [
-          { text: 'Contribution', link: '/contribution' },
+          { text: 'Contribution & Testing', link: '/contribution' }
         ]
       }
     ],
 
     socialLinks: [
       { icon: 'github', link: 'https://github.com/PranabZz/S-PHP' }
-    ]
+    ],
+
+    footer: {
+      message: 'Released under the MIT License.',
+      copyright: 'S-PHP 3 Documentation'
+    }
   }
 })

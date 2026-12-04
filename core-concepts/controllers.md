@@ -1,95 +1,113 @@
-# Controllers in S-PHP
+# Controllers & APIs
 
-In the S-PHP framework, controllers play a key role in handling the logic of your application. They are responsible for processing incoming requests, interacting with models, and returning appropriate views or responses. Controllers serve as an intermediary between the model (data layer) and view (presentation layer).
+Controllers live in `app/Controllers/` under the `App\Controllers` namespace and group the request-handling logic for your web views and JSON APIs.
 
-## Role of a Controller
+Scaffold a new controller with the CLI (subdirectories map to sub-namespaces automatically):
 
-Controllers are designed to group related actions that respond to various user requests. For example, in a typical web application, the `HomeController` might handle requests related to the homepage, while an `AuthController` might manage authentication-related actions like login and registration.
+```bash
+php do controller PostController
+php do controller Admin/ReportController
+```
 
-Each method in a controller corresponds to a specific route and defines what should happen when that route is accessed.
+## Base Controller (`Sphp\Core\Controller`)
 
-### Key Responsibilities of Controllers:
-- **Handle Requests**: Controllers process incoming requests and gather necessary data to respond with.
-- **Interact with Models**: Controllers often retrieve data from models and pass it to views.
-- **Return Responses**: Controllers return views, JSON data, or redirects to the user based on the request.
-
----
-
-## Controller Structure
-
-Controllers are typically organized within the `app/controllers` directory. Each controller is usually a class, and the methods within that class represent actions that can be performed based on the route matched.
-
-For example, a `HomeController` could look like this:
+Extending `Sphp\Core\Controller` automatically injects the shared configuration array (`$this->env`) and PDO database connection (`$this->db`) from the application container:
 
 ```php
 <?php
 
 namespace App\Controllers;
 
-use App\Core\Request;
-use App\Core\View;
-use App\Models\User;
+use App\Models\Users;
+use Sphp\Core\Controller;
+use Sphp\Core\Request;
+use Sphp\Core\View;
 
-class HomeController
+class UserController extends Controller
 {
     public function index()
     {
-        $user = new User();
-        $data = $user->select(['id', 'username']);
-        View::render('test.php', $data);
+        $page = (int) Request::query('page', 1);
+        $users = Users::paginate(page: $page, perPage: 15);
+
+        View::render('users/index.php', ['users' => $users]);
     }
 
-    public function create()
+    public function show($id)
     {
-        $user = new User();
-        $req = new Request();
-        $request = $req->request();
-        
-        $user->create($request);
-        redirect('/');
+        $user = Users::findByID($id);
+        View::render('users/show.php', ['user' => $user]);
     }
 
-    public function edit($id)
+    public function store()
     {
-        $user = new User();
-        $data = $user->findByID($id);
-        View::render('edit.php', $data);
-    }
+        $check = Request::validate([
+            'name' => 'required|string|min:2|max:80',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:6|confirmed',
+        ], $this->db);
 
-    public function update($id)
-    {
-        $user = new User();
-        $req = new Request();
-        $request = $req->request();
-        
-        $user->update($request, $id);
-        redirect('/');
-    }
+        if (!$check['valid']) {
+            return redirect('/users/create', ['error' => $check['first']]);
+        }
 
-    public function delete($id)
-    {
-        $user = new User();
-        $user->delete($id);
-        redirect('/');
+        Users::save($check['data']);
+        return redirect('/users', ['success' => 'User created successfully.']);
     }
 }
-``` 
+```
 
-## Breakdown of Methods
+## API Controller (`Sphp\Core\ApiController`)
 
-- `index():` The main method that retrieves data and loads a view.
-- `create():` Handles form submissions, processes data, and creates new records in the database.
-- `edit($id):` Retrieves a record by its ID and prepares it for editing.
-- `update($id):` Updates an existing record in the database.
-- `delete($id):` Deletes a record based on its ID.
+For JSON endpoints, extend `Sphp\Core\ApiController` (which itself extends `Controller`). It provides standardized JSON response, CORS, and Bearer token authentication helpers:
 
+| Method | Signature | Description |
+| --- | --- | --- |
+| `jsonResponse` | `jsonResponse(array $data, int $statusCode = 200): void` | Sends JSON with `Content-Type: application/json` and HTTP status code, then exits. |
+| `successResponse` | `successResponse(string $message, array $data = [], int $statusCode = 200): void` | Sends `{"success": true, "message": "...", "data": {...}}` (`data` omitted when empty). |
+| `errorResponse` | `errorResponse(string $message, int $statusCode = 400): void` | Sends `{"success": false, "error": "..."}`. |
+| `setCorsHeaders` | `setCorsHeaders(): void` | Sets permissive CORS headers and handles `OPTIONS` preflight. |
+| `getBearerToken` | `getBearerToken(): ?string` | Extracts the token from `Authorization: Bearer <token>`. |
+| `authenticate` | `authenticate(): array` | Verifies the Bearer token via `PersonalAccessToken` and returns the authenticated user array (or exits `401`). |
 
-## Passing Data to Views
+### Example API Controller
 
-In S-PHP, controllers pass data to views using the View::render() method. The data passed to the view can be an array, which the view will use to display dynamic content.
+```php
+<?php
 
-For example, in the index() method:
+namespace App\Controllers\Api;
 
-``` php
-View::render('test.php', $data);
+use Sphp\Core\ApiController;
+use Sphp\Core\Request;
+
+class ProfileApiController extends ApiController
+{
+    public function show(): void
+    {
+        // When using ApiAuth middleware, the verified user is bound in the container:
+        $user = app()->has('api_user') ? app('api_user') : $this->authenticate();
+
+        $this->successResponse('Profile loaded', ['user' => $user]);
+    }
+
+    public function ping(): void
+    {
+        $this->jsonResponse([
+            'status' => 'ok',
+            'client' => Request::header('User-Agent', 'unknown'),
+            'timestamp' => date('c'),
+        ]);
+    }
+}
+```
+
+## Direct JSON Responses (`Sphp\Core\Response`)
+
+Outside of `ApiController` (for example inside middleware), use `Sphp\Core\Response::response()`:
+
+```php
+use Sphp\Core\Response;
+
+Response::response(401, 'Missing Bearer token', 'error');
+// HTTP 401 -> {"error":"Missing Bearer token"}
 ```

@@ -1,148 +1,125 @@
-# CLI Command Handler
+# CLI & Live Dev Dashboard (`php do`)
 
-S-PHP provides a command-line interface (CLI) for managing file creation, running server processes, and performing other common tasks.
+S-PHP 3 provides a unified CLI entrypoint via `./do` (run as `php do <command>` from the project root) handled by `Command.php`.
 
-## Available Commands
+## Live Dev Dashboard (`php do up`)
 
-### System Commands
+Running `php do up` launches `Sphp\Cli\DevDashboard`, an interactive terminal UI that runs and monitors your entire local stack in one window:
 
-- **php do up**
-  
-  Starts the PHP built-in server at `localhost:8000`.
+- **HTTP Server** (`php -S <host>:<port> -t public`)
+- **Queue Worker** (`php do work --queue=... --tries=... --sleep=...`)
+- **Live Log Tail** (`public/storage/logs/error.log` & `public/storage/logs/debug.log`)
+- **Process Usage & Queue Metrics** (live CPU %, RAM RSS, HTTP request count, completed/pending/reserved/failed jobs)
 
-  **Usage:**
-  ```bash
-  php do up
-  ```
+```bash
+php do up
+```
 
-- **php do work**
-  
-  Runs the job worker using the `php work` command.
+### Interactive Keyboard Controls
 
-  **Usage:**
-  ```bash
-  php do work
-  ```
+| Key | Action |
+| --- | --- |
+| `1` | **All** — 2×2 grid showing Server, Queue, Logs, and Usage simultaneously. |
+| `2` | **Server** — Full-screen HTTP server access log. |
+| `3` | **Queue** — Full-screen queue worker output. |
+| `4` | **Logs** — Full-screen `error.log` & `debug.log` tail (including `MAIL_MAILER=log` emails). |
+| `5` | **Usage** — Full-screen process CPU/RAM and queue depth metrics. |
+| `r` | Restart the PHP server and queue worker child processes. |
+| `c` | Clear output buffer(s) for the active panel (or all panels in view `1`). |
+| `q` / `Ctrl+C` | Gracefully shut down child processes and restore terminal state. |
 
-### File Creation Commands
+### `php do up` Flags
 
-- **php do views [name]**
-  
-  Creates a new view file in the `app/views/` directory with the provided name. The file will contain a basic HTML template.
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--host=<ip>` | `127.0.0.1` | Bind host for the PHP built-in server. |
+| `--port=<port>` | `APP_PORT` (`8000`) | Bind port for the PHP built-in server. |
+| `--queue=<name>` | `default` | Queue name for the embedded worker. |
+| `--tries=<n>` | `3` | Max job attempts for the embedded worker. |
+| `--sleep=<sec>` | `2` | Worker polling interval in seconds. |
+| `--plain` | `false` | Disable TUI and stream color-tagged plain log lines (also auto-enabled in non-TTY / CI shells). |
 
-  **Usage:**
-  ```bash
-  php do views home/index
-  ```
-  This will create a new file `app/views/home/index.php` with a simple template like:
-  ```php
-  <!-- View File: index -->
-  ```
+```bash
+php do up --port=8080 --queue=emails
+php do up --plain
+```
 
-- **php do controller [name]**
-  
-  Creates a new controller class in the `app/controllers/` directory. The class will extend the base controller class `App\Controllers\Controller`.
+---
 
-  **Usage:**
-  ```bash
-  php do controller User
-  ```
-  This will create a new controller file `app/controllers/User.php` containing a class like:
-  ```php
-  <?php
-  
-  namespace App\Controllers;
-  
-  use App\Controllers\Controller;
-  
-  class User extends Controller
-  {
-      // TODO: Implement Controller functionality
-  }
-  ```
+## Queue Commands
 
-- **php do middleware [name]**
-  
-  Creates a new middleware class in the `app/middleware/` directory. The class will extend the base middleware class `App\Middleware\Middleware`.
+```bash
+# Start a standalone queue worker
+php do work [--queue=default] [--tries=3] [--sleep=2] [--backoff=5] [--retry-after=90] [--once] [--stop-when-empty]
 
-  **Usage:**
-  ```bash
-  php do middleware CheckAuth
-  ```
-  This will create a new middleware file `app/middleware/CheckAuth.php` containing a class like:
-  ```php
-  <?php
-  
-  namespace App\Middleware;
-  
-  use App\Middleware\Middleware;
-  
-  class CheckAuth extends Middleware
-  {
-      // TODO: Implement Middleware functionality
-  }
-  ```
+# List failed jobs stored in failed_jobs
+php do queue:failed
 
-- **php do model [name]**
-  
-  Creates a new model class in the `app/models/` directory. The class will extend the base model class `App\Core\Models`.
+# Re-queue a failed job by ID or re-queue all failed jobs
+php do queue:retry 42
+php do queue:retry all
 
-  **Usage:**
-  ```bash
-  php do model User
-  ```
-  This will create a new model file `app/models/User.php` containing a class like:
-  ```php
-  <?php
-  
-  namespace App\Models;
-  
-  use App\Core\Models;
-  
-  class User extends Model
-  {
-      // TODO: Implement Model functionality
-  }
-  ```
+# Delete all rows from failed_jobs
+php do queue:flush
+```
 
-### Other Commands
+---
 
-- **php do help**
-  
-  Displays the list of available commands and how to use them.
+## Database Migration Commands
 
-  **Usage:**
-  ```bash
-  php do help
-  ```
+```bash
+# Execute all pending timestamped SQL files in app/Database/
+php do migrate
 
-## How to Use
+# Drop all tables & views and re-run every migration from scratch
+php do migrate:fresh
+php do fresh
+php do migrate fresh
+```
 
-To use these commands, simply open your terminal, navigate to the root directory of your project, and run any of the available commands with the `php do` prefix.
+---
 
-### Examples:
+## Scaffolding Commands
 
-1. **Start the built-in PHP server:**
-   ```bash
-   php do up
-   ```
+Subdirectories in class names (e.g. `Admin/UserController`) automatically create folders and append the corresponding PSR-4 sub-namespace (`App\Controllers\Admin`).
 
-2. **Create a new controller named `User`:**
-   ```bash
-   php do controller User
-   ```
+| Command | Output Path | Base Class / Template |
+| --- | --- | --- |
+| `php do controller Name` | `app/Controllers/{Name}.php` | Extends `Sphp\Core\Controller` |
+| `php do model Name` | `app/Models/{Name}.php` | Extends `Sphp\Core\Models` |
+| `php do middleware Name` | `app/Middleware/{Name}.php` | Generates `handle(): mixed` method |
+| `php do job Name` | `app/Jobs/{Name}.php` | Implements `Sphp\Queue\JobInterface` |
+| `php do views path/name` | `app/views/{path/name}.php` | Creates a view stub |
+| `php do migration name` | `app/Database/{YYYYMMDDHHMMSS}_{name}.sql` | Creates a timestamped SQL migration |
+| `php do help` | *(stdout)* | Displays the full command reference |
 
-3. **Create a new middleware named `CheckAuth`:**
-   ```bash
-   php do middleware CheckAuth
-   ```
+### Examples
 
-4. **Create a new model named `User`:**
-   ```bash
-   php do model User
-   ```
+```bash
+php do controller Admin/InvoiceController
+php do model Invoices
+php do middleware AdminOnly
+php do job SendInvoice
+php do views invoices/index
+php do migration create_invoices
+```
 
-5. **View available commands:**
-   ```bash
-   php do help
-   ```
+---
+
+## Running Tests & Worker Benchmarks
+
+S-PHP 3 includes zero-dependency runnable PHP tests and a queue throughput benchmark in `tests/`:
+
+```bash
+php tests/framework_test.php
+php tests/core_security_test.php
+php tests/queue_test.php
+php tests/dev_dashboard_test.php
+php tests/mail_test.php
+
+# Real SendWelcomeMail throughput & multi-worker concurrency benchmark
+php tests/benchmark_workers.php
+
+# Enqueue 50 jobs into the live app DB to watch processing inside `php do up`
+php tests/benchmark_workers.php --live 50
+```

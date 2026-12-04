@@ -1,84 +1,112 @@
-# Middleware in S-PHP
+# Middleware & Service Container
 
-Middleware in S-PHP provides a convenient mechanism for filtering HTTP requests entering your application. Middleware functions as an intermediary between the request and the controller, allowing you to perform tasks such as authentication, logging, or validation before the request reaches the actual controller logic.
+## Middleware
 
-## What is Middleware?
+Middleware intercepts HTTP requests before they reach your controller. Middleware classes live in `app/Middleware/` under the `App\Middleware` namespace and expose a single `handle()` method.
 
-Middleware is a class that handles HTTP requests before they reach the controller. It acts as a filter, intercepting requests to verify certain conditions are met (e.g., user authentication, access control), and either allowing the request to proceed or halting it with an appropriate response.
+### How `Router` Evaluates `handle()`
 
-## Creating Middleware
+`Sphp\Core\Router` runs each middleware attached to a route (including inherited `group()` middleware) in order:
 
-In S-PHP, middleware is typically stored in the `app/middleware` directory. Here's how a simple `Middleware` class is defined:
+- **Return `true`**: Continue to the next middleware or controller action.
+- **Return `false`**: Stop execution and return HTTP `403 Forbidden` (JSON `{"error": "Forbidden"}` for JSON/API requests, or `app/views/403.html` for browser requests).
+- **Return `null` (or anything else)** *(e.g. after calling `redirect()` or `Response::response()`)*: Stop execution cleanly without sending a 403.
+
+### Built-in Middleware (`app/Middleware/`)
+
+| Class | Behavior |
+| --- | --- |
+| `App\Middleware\AuthenticatedUser` | Requires `Auth::check()`; redirects guests to `/login` with a flash error. |
+| `App\Middleware\GuestMiddleware` | Allows only unauthenticated visitors; redirects signed-in users to `/dashboard`. |
+| `App\Middleware\VerifiedUser` | Ensures the authenticated user has `verified` set (returns `401`/`403` JSON for APIs or redirects to `/login` / `/settings`). |
+| `App\Middleware\Api` | Applies permissive CORS headers (`setCorsHeaders()`) for `/api/*` routes. |
+| `App\Middleware\ApiAuth` | Extracts and verifies the `Authorization: Bearer` token via `PersonalAccessToken`, returns `401` JSON if invalid, and binds `api_user` and `api_token` into `app()`. |
+
+### Creating Custom Middleware
+
+Scaffold a new middleware with the CLI:
+
+```bash
+php do middleware AdminOnly
+```
+
+Edit `app/Middleware/AdminOnly.php`:
 
 ```php
 <?php
 
 namespace App\Middleware;
-use App\Core\Response; // PHP cannot support multiple class inheritance, so we use namespaces
 
-class Middleware
+use Sphp\Auth\Auth;
+
+class AdminOnly
 {
-    // Handle the request, checking if the user is authenticated
-    public function handle()
+    public function handle(): mixed
     {
-        if (!$this->auth()) {
-            return false;
-        }
-        return true;
-    }
+        $user = Auth::user();
 
-    // Authentication check
-    public function auth()
-    {
-        // Check if user session is available
-        if (!$_SESSION['user']) {
-            return false;
+        if (!$user) {
+            redirect('/login', ['error' => 'Please sign in first.']);
+            return null;
         }
-        return true;
+
+        // Return false to render 403 Forbidden (or JSON 403 on API requests)
+        return ($user['role'] ?? 'user') === 'admin';
     }
 }
-``` 
-
-## Key Components:
-
-- `handle():` The main method that will be called to handle the incoming request. If the authentication check fails, it returns false, effectively blocking the request.
-- `auth():` A helper method that checks if the session contains a valid user. 
-
-> If the session does not have a user, the request is denied.In this example, the middleware is used to check if the user is authenticated before allowing access to certain routes. If the user is not authenticated (i.e., no $_SESSION['user']), the middleware returns false, which can prevent further processing.
-
-### Using Middleware in Routes
-
-Once you have created your middleware, you can apply it to specific routes to protect them from unauthorized access.
-
-In your routes.php or equivalent file, you can specify which middleware should be applied to specific routes. For example:
-
-``` php
-
-$router->get('/home', HomeController::class, 'index', Middleware::class); // This line will call the handle() method of the Middleware class when a request is made to the /home route. If the auth() method in Middleware returns false, the request will be blocked, and the user will be denied access.
 ```
-<br/>
+
+### Attaching Middleware to Routes & Groups
+
+```php
+use App\Controllers\AdminController;
+use App\Middleware\AdminOnly;
+use App\Middleware\AuthenticatedUser;
+use Sphp\Core\Router;
+
+// On a route group (chaining multiple middleware)
+$router->group([
+    'prefix' => '/admin',
+    'middleware' => [AuthenticatedUser::class, AdminOnly::class],
+], function (Router $r) {
+    $r->get('/users', AdminController::class, 'users');
+});
+
+// Or on a single route
+$router->post('/admin/clear-cache', AdminController::class, 'clearCache', [
+    AuthenticatedUser::class,
+    AdminOnly::class,
+]);
+```
 
 ---
 
-<br/>
+## Service Container (`Sphp\Core\App`)
 
-# Benefits of Middleware
+S-PHP 3 includes a lightweight service container initialized in `bootstrap/app.php` and accessible globally via `app()`.
 
-### Middleware offers several advantages:
+### Default Core Singletons
 
-- `Separation of concerns:` It allows you to separate the logic for authentication, logging, and other tasks from the controller.
-- `Reusability:` Middleware can be reused across multiple routes or controllers, making your code more modular and easier to maintain.
-Control over request flow: Middleware gives you more control over the flow of requests in your application, allowing you to stop or modify the request before it reaches the controller.
+`bootstrap/app.php` registers three core singletons at boot:
 
-### Example Use Cases for Middleware
-- `Authentication:` Check if a user is logged in before they can access certain pages or resources.
-- `Authorization:` Verify if the logged-in user has permission to access the requested resource.
-- `Logging:` Log the details of requests made to certain routes for auditing purposes.
-- `Input Validation:` Validate request data before processing it in the controller.
+- `'config'` — Configuration array loaded from `app/config/config.php`
+- `'db'` — Shared `Sphp\Core\Database` instance
+- `'router'` — Shared `Sphp\Core\Router` instance
 
+### Container API
 
-### Conclusion
+```php
+// Register a transient binding (resolved on every make())
+app()->bind('notifier', fn ($app) => new \App\Services\Notifier($app->make('config')));
 
-Middleware in S-PHP provides a powerful and flexible way to filter HTTP requests and ensure that certain conditions are met before a request is passed to the controller. By using middleware, you can centralize common functionality like authentication and authorization, leading to cleaner and more maintainable code.
+// Register a lazy singleton (resolved once and reused)
+app()->singleton('mailer', fn () => \Sphp\Services\SMTPMailer::getInstance());
 
-For advanced middleware functionality, you can create custom methods and chain multiple middleware classes together to perform complex request processing.
+// Register an already-constructed instance (used by ApiAuth for 'api_user' & 'api_token')
+app()->instance('current_tenant', $tenant);
+
+// Check & resolve bindings (auto-instantiates existing class names if not explicitly bound)
+if (app()->has('api_user')) {
+    $user = app('api_user'); // shorthand for app()->make('api_user')
+}
+```

@@ -1,43 +1,39 @@
-# Key Features of S-PHP
+# Key Features of S-PHP 3
 
-S-PHP is designed to make development both fast and secure, providing essential tools that simplify common web application tasks. Below are the key features included in the framework:
+S-PHP 3 ships with a cohesive set of built-in features covering web apps, REST APIs, background processing, and developer experience.
 
-## 1. **Simple Routing System**
+## 1. Live Dev Dashboard (`php do up`)
 
-Define application routes easily and handle HTTP requests with minimal configuration. The routing system provides flexibility for developers to map URLs to specific actions.
+Launch the built-in PHP server, background queue worker, live log tail (`error.log` & `debug.log`), and CPU/RAM usage monitor inside a single terminal dashboard with keyboard shortcuts (`1-5`, `r`, `c`, `q`) and a `--plain` streaming mode. See [CLI & Live Dev Dashboard](../cli/commands.md).
 
-## 2. **CSRF Token Validation**
+## 2. Router & Middleware Chains
 
-Prevents Cross-Site Request Forgery (CSRF) attacks by validating tokens in each form submission, ensuring that requests are legitimate and come from your own application.
+Define `GET`, `POST`, `PUT`, `PATCH`, and `DELETE` routes (including `_method` spoofing for HTML forms), capture dynamic `{param}` segments, organize routes with nested `group()` prefixes and shared middleware arrays, and rely on built-in CSRF validation and `/api/*` CORS preflight handling. See [Routing](../core-concepts/routing.md).
 
-## 3. **XXS Prevention**
+## 3. Request Helpers & Validator
 
-Built-in mechanisms to escape user input, which helps prevent Cross-Site Scripting (XSS) attacks by ensuring malicious scripts are not injected into the application.
+Read query strings, form payloads, JSON request bodies, headers, uploaded files, and Bearer tokens via `Sphp\Core\Request`, and validate input using pipe-delimited rules (`required|email|min:6|confirmed|unique:users,email`). See [Request & Validation](../core-concepts/request-and-validation.md).
 
-## 4. **SQL Injection Prevention**
+## 4. Multi-Database Models & SQL Migrations
 
-S-PHP automatically protects against SQL injection attacks by using parameterized queries, ensuring that user input does not interfere with database operations.
+Run immediately on SQLite or switch `.env` to MySQL or PostgreSQL. Write timestamped `.sql` migrations in `app/Database/` that adapt automatically across drivers, and query tables with static or instance model methods including safe `WHERE` operators, `count()`, and `paginate()`. See [Connections & Migrations](../database/connection.md) and [Models & CRUD](../database/crud.md).
 
-## 5. **Object-Relational Mapping (ORM)**
+## 5. DB-Backed Queues & Workers
 
-A simple ORM allows developers to interact with the database through PHP objects, abstracting away the need for raw SQL and making it easier to work with data.
+Offload slow work like emails to background jobs implementing `Sphp\Queue\JobInterface`. Jobs are locked atomically (`BEGIN IMMEDIATE` on SQLite, `FOR UPDATE SKIP LOCKED` on MySQL/PostgreSQL), retried with linear backoff, recovered after worker crashes, and inspected or retried from `failed_jobs`. See [Queues & Workers](../features/queues.md).
 
-## 6. **Database Connection**
+## 6. Session Auth & API Bearer Tokens
 
-Easily configure and connect to a variety of databases. S-PHP provides simple integration for database operations, including CRUD (Create, Read, Update, Delete) functionality.
+Includes ready-to-use session auth (`Sphp\Auth\Auth`), login, registration, profile settings, password reset, and HMAC-signed email verification, alongside SHA-256 hashed `PersonalAccessToken` Bearer tokens for `/api/*` endpoints. See [Authentication & API Tokens](../features/authentication.md).
 
-## 7. **Controllers**
+## 7. Views, Layouts & UI Components
 
-Organize your application's business logic into controllers, which handle requests and responses, improving the maintainability and scalability of your application.
+Compose views with `@layout()` and `@component()` directives, light/dark CSS tokens (`public/css/theme.css`), reusable UI components (`button`, `input`, `badge`, `theme-toggle`, `toaster`), and both server-side flash and JavaScript `toast.*` notifications. See [Views & UI Components](../core-concepts/views-and-ui.md).
 
-## 8. **Views**
+## 8. Interactive Error Handler
 
-S-PHP comes with a view system that separates the presentation layer from the application logic, making it easy to render dynamic HTML content using templates.
+Get syntax-highlighted code snippets, clickable stack frames, contextual solution hints, and masked credentials during development (`APP_DEBUG=true`), clean JSON payloads for APIs, colorized CLI traces, and safe production error pages (`APP_DEBUG=false`). See [Error Handling](../core-concepts/error-handling.md).
 
-## 9. **Models**
+## 9. Mail, DB Cache & Events
 
-Define models to represent your application's data and business logic, simplifying interactions with the database and streamlining the development process.
-
----
-
-Each of these features is designed to help you get started quickly while ensuring that your application remains secure, maintainable, and scalable.
+Send HTML emails over ESMTP (`tls`, `ssl`, `none`) or log them locally with `MAIL_MAILER=log`, store expiring JSON values in the portable `cache` table via `cache()`, and wire priority-sorted hooks with `Sphp\Services\Event`. See [Mail, Cache & Events](../features/mail-cache-events.md).

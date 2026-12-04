@@ -1,76 +1,108 @@
-# Installation
+# Installation & Docker
 
-### 1. Clone the Repository
+## Requirements
 
-Clone this repository to your local machine using Git:
+- **PHP 8.1+** with `ext-pdo` and `ext-mbstring` (plus `pdo_sqlite`, `pdo_mysql`, or `pdo_pgsql` for your chosen database)
+- **Composer**
+- *(Optional)* **Docker & Docker Compose** for containerized development
+
+## Quick Start (Local)
+
+S-PHP 3 runs out of the box on zero-config **SQLite** and logs outgoing mail locally so you can start building immediately.
 
 ```bash
 git clone https://github.com/PranabZz/S-PHP.git
-```
-
-### 2. Install Dependencies (Optional)
-
-If you wish to use Composer to manage dependencies, run the following:
-
-```bash
+cd S-PHP
 composer install
+cp .env.example .env
+php do migrate
+php do up
 ```
-### Project Structure
+
+Open `http://127.0.0.1:8000` in your browser.
+
+`php do up` launches the PHP dev server, background queue worker, live log tail (`error.log` & `debug.log`), and CPU/RAM monitor in one interactive terminal view (`1-5` switch panel, `r` restart, `c` clear, `q` quit).
+
+::: tip Composer Create-Project Hook
+`composer.json` defines a `post-create-project-cmd` script that automatically copies `.env.example` to `.env` (if missing) and runs `php do migrate`.
+:::
+
+## Docker Setup
+
+S-PHP 3 includes a `Dockerfile` (PHP 8.3 + Apache with `mod_rewrite`, `pdo_mysql`, `pdo_pgsql`, and SQLite) and `docker-compose.yaml` with optional database profiles.
+
+### Default (SQLite)
 
 ```bash
-S-PHP/
-│
-├── app/
-│   ├── Controllers/
-│   ├── Models/
-│   └── Views/
-│
-├── public/
-│   └── index.php       # Entry point for the application
-│
-├── routes/
-│   └── web.php         # Defines routes for the application
-│
-└── .gitignore
+docker compose up --build
 ```
 
-## Usage
+### With MySQL
 
-### Create a New Controller
+Set `DB_CONNECTION=mysql` (and your `DB_*` credentials) in `.env`, then start with the `mysql` profile:
 
-To create a new controller, simply create a new file in the app/Controllers directory:
+```bash
+COMPOSE_PROFILES=mysql docker compose up --build
+```
+
+### With PostgreSQL
+
+Set `DB_CONNECTION=pgsql` in `.env`, then start with the `pgsql` or `postgres` profile:
+
+```bash
+COMPOSE_PROFILES=pgsql docker compose up --build
+```
+
+The container maps `${APP_PORT:-8000}` on your host to port `80` in the Apache container and runs `entrypoint.sh` on boot.
+
+## Your First Controller & Route
+
+### 1. Scaffold a Controller
+
+```bash
+php do controller PostController
+```
+
+This creates `app/Controllers/PostController.php`:
 
 ```php
 <?php
 
 namespace App\Controllers;
 
-class HomeController
+use Sphp\Core\Controller;
+use Sphp\Core\View;
+
+class PostController extends Controller
 {
     public function index()
     {
-        echo "Welcome to S-PHP!";
+        View::render('posts/index.php', [
+            'title' => 'Posts',
+        ]);
     }
 }
-
 ```
 
-### Define a New Routes
+### 2. Register the Route
 
-To create a new routes, simply add to the web.php file in the app/router/web.php directory:
+Open `app/router/web.php` and add your route before `$router->dispatch()`:
 
 ```php
 <?php
 
-use App\Core\Router;
-use App\Controllers\HomeController;
+use App\Controllers\PostController;
+use Sphp\Core\Router;
 
 $router = new Router();
 
-$router->get('/home', HomeController::class, 'index');
+$router->get('/posts', PostController::class, 'index');
 
-$router->dispatch();  
+$router->dispatch();
 ```
 
-> **Info:**  
-> $route->dispatch() is a must !
+::: info Always Call `$router->dispatch()`
+Every router file (`app/router/web.php` and `app/router/api.php`) must end with `$router->dispatch()` to match and execute the incoming request.
+:::
+
+Next, configure your database, application, and mail settings in [Configuration](./configuration.md).

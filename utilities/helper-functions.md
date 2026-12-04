@@ -1,80 +1,104 @@
-# Helper Functions Overview
+# Helper Functions
 
-The following helper functions are commonly used for general utility tasks like handling errors, sanitizing input, managing CSRF protection, redirecting pages, and debugging. These functions enhance the security and usability of your project by providing reusable methods for various operations.
+S-PHP 3 autoloads `Sphp/function.php` via Composer (`autoload.files`), making these global helper functions available everywhere in your application.
 
-## 1. `sanitizeInput($data)`
-This function is used to clean user input to prevent security issues such as XSS (Cross-Site Scripting) attacks and other vulnerabilities.
+## Environment & Container
 
-Purpose: Sanitizes and escapes input data by stripping tags and converting special characters to HTML entities.
+### `env($key, $default = null)` & `get_env($key, $default = null)`
 
-Usage: It processes both strings and arrays recursively, making sure any input is safe before being used in the application.
+Reads an environment variable from `$_ENV`, `$_SERVER`, or `getenv()` with automatic casting (`true`, `false`, `null`, `empty`). Returns `$default` when unset or empty. `get_env()` is an alias for `env()`.
 
-How it works:
+```php
+$driver = env('DB_CONNECTION', 'sqlite');
+$debug = env('APP_DEBUG', true);
+```
 
-- strip_tags(): Removes HTML and PHP tags.
-- trim(): Removes extra spaces from the input.
-- htmlspecialchars(): Converts special characters to HTML entities (to prevent code execution).
-- ENT_QUOTES: Ensures both double and single quotes are converted.
+### `loadEnv($filePath)`
 
-## 2. `csrf()`
+Loads `KEY = VALUE` pairs from a `.env` file into `$_ENV`, `$_SERVER`, and `putenv()` without overwriting existing environment variables. Falls back to `.env.example` in the same directory if the target file does not exist. Called automatically on boot for `.env`.
 
-Generates and inserts a hidden CSRF (Cross-Site Request Forgery) token into an HTML form. This token helps to verify that the requests made are from the correct user, preventing CSRF attacks.
+### `app(?string $abstract = null, array $parameters = []): mixed`
 
-Purpose: Protects the application from CSRF by generating a token and embedding it into forms.
+Returns the global `Sphp\Core\App` service container instance when called with no arguments, or resolves a binding/class via `make()`.
 
-Usage: Call this function in your form to include the CSRF token.
+```php
+$container = app();
+$db = app('db');
+$config = app('config');
+$apiUser = app('api_user');
+```
 
-How it works:
+## Views, Assets & Redirects
 
-If a csrf_token doesn't exist in the session, a new one is created using bin2hex(random_bytes(32)) to generate a secure, random token.
-The token is then rendered as a hidden input field in your form.
+### `asset($path)`
 
+Resolves a URL path for files inside `public/`. Automatically returns `/<path>` under PHP's built-in server (`cli-server`) and `/public/<path>` under Apache/standard docroots.
 
-## 3. `validateCsrfToken($token)`
+```php
+<img src="<?= asset('img/logo.png') ?>" alt="S-PHP 3">
+<link href="<?= asset('css/theme.css') ?>" rel="stylesheet">
+```
 
-Validates the CSRF token submitted with a form request to ensure it matches the token stored in the session.
+### `component(string $name, array $props = []): string`
 
-Purpose: Verifies that the CSRF token in the request is valid and prevents unauthorized or malicious form submissions.
+Renders `app/views/components/{$name}.php` with `$props` extracted as local variables and returns the buffered HTML string. Also invoked under the hood by `@component()` in views.
 
-Usage: Call this function with the token submitted via a form to check if it matches the one stored in the session.
+```php
+<?= component('button', ['label' => 'Save', 'type' => 'submit', 'variant' => 'primary']) ?>
+```
 
-How it works:
+### `redirect($url, $message = "")`
 
-It compares the session token with the provided token using hash_equals(), which prevents timing attacks by securely comparing strings.
+Sends a `Location` header and optionally flashes `$message` into `$_SESSION['message']` (consumed automatically by `@component('toaster')`).
 
-## 4. `register_shutdown_function() with error handling`
-This function is used to catch fatal errors and redirect the user to a custom error page.
+```php
+return redirect('/settings', ['success' => 'Settings saved.']);
+return redirect('/login', ['error' => 'Invalid credentials.']);
+```
 
-Purpose: Handles fatal errors that might occur at runtime and logs the error details. It also redirects the user to a custom error page.
+## Security
 
-Usage: It is automatically invoked when the script ends, ensuring that if a fatal error occurs, it will be logged and the user will be redirected to a specified error page.
+### `csrf()`
 
-How it works:
+Generates a cryptographically secure 64-character hex CSRF token (`bin2hex(random_bytes(32))`) if none is present in `$_SESSION['csrf_token']`, and echoes the hidden `<input type="hidden" name="csrf_token" ...>` field.
 
-error_get_last(): Retrieves the last error that occurred.
-If the error is fatal (like E_ERROR), it logs the error and redirects the user to an error.html page with the error message as a query parameter.
+```html
+<form action="/settings/profile" method="POST">
+    <?php csrf(); ?>
+    ...
+</form>
+```
 
-## 5. `redirect($url, $message = "")`
-Redirects the user to a specified URL and optionally passes a message to be stored in the session.
+### `validateCsrfToken($token): bool`
 
-Purpose: Simplifies the process of redirecting users while passing messages (e.g., success or error messages).
+Validates a submitted CSRF token against `$_SESSION['csrf_token']` using constant-time `hash_equals()`. Called automatically by `Router::dispatch()` on non-`/api` write requests (`POST`, `PUT`, `PATCH`, `DELETE`).
 
-Usage: Call this function after performing actions like form submission or authentication to redirect the user to another page.
+### `sanitizeHtml($input)`
 
-How it works:
+Recursively sanitizes rich HTML strings (or arrays of strings) to help prevent XSS while preserving safe formatting tags (`<p>`, `<br>`, `<b>`, `<strong>`, `<i>`, `<em>`, `<ul>`, `<ol>`, `<li>`, `<a>`, `<img>`, `<blockquote>`, `<span>`, `<div>`, `<h1>`–`<h6>`):
 
-If a message is provided, it stores the message in the session under $_SESSION['message'].
-After that, it uses the header("Location:") function to redirect the user to the specified URL.
+- Strips `<script>` and `<style>` blocks and all disallowed tags
+- Removes inline `on*` event handlers and `style="..."` attributes
+- Neutralizes `javascript:` and non-image `data:` URLs in `href` / `src` attributes (allowing safe base64 image data URIs in `src`)
 
-## 6. `dd($arr)`
+## Services & Debugging
 
-This function is commonly used for debugging purposes. It dumps an array (or any variable) in a readable format and halts further script execution.
+### `cache(): \Sphp\Cache\Cache`
 
-Purpose: To inspect the contents of a variable or array during development.
+Returns a database-backed `Cache` instance (`put`, `get`, `has`, `forget`, `remember`, `flush`).
 
-Usage: Call dd() to dump the contents of any variable and immediately stop the script.
+```php
+$count = cache()->remember('users_count', 300, fn () => \App\Models\Users::count());
+```
 
-How it works:
+### `dispatch(\Sphp\Queue\JobInterface $job, string $queue = 'default', int $delay = 0): void`
 
-- `print_r():` Outputs the contents of the array or variable in a human-readable format.
-- `die():` Stops the execution of the script, which is helpful for debugging because it ensures that no further code is executed after the output.
+Serializes and pushes a job onto the database queue.
+
+```php
+dispatch(new \App\Jobs\SendWelcomeMail('alice@example.com', 'Alice'));
+```
+
+### `dd($value)`
+
+Prints a formatted `<pre>` dump of any variable via `print_r()` and halts execution immediately (`die()`).

@@ -1,119 +1,165 @@
-# CRUD Operations in S-PHP Framework
+# Models & CRUD
 
-The `Models` class is designed to facilitate interaction with the database for performing basic CRUD operations. This class provides methods to create, read, update, and delete records in the database. Below is a guide on how to use these methods.
+Application models live in `app/Models/` and extend `Sphp\Core\Models`. Every CRUD method can be called **statically** (`Users::findByID(1)`) or on an instance (`(new Users())->performFindByID(1)`).
 
+## Defining a Model
 
-### 1. Create Operation (Insert Data)
-
-The create method allows you to insert data into the database table. It automatically filters the data to ensure only valid fields, defined in the `$fillables` array, are inserted.
-
-```php 
-public function create($request)
-``` 
-### Example Usage
-
-```php 
-$model = new YourModel();
-$request = [
-    'name' => 'John Doe',
-    'email' => 'john.doe@example.com'
-];
-$model->create($request);
-```
-
-### 2. Read Operation (Select Data)
-
-The `select` method allows you to retrieve data from the database. You can specify which columns to select and apply `WHERE` conditions if needed.
-
-```php 
-public function select($columns, $where = [])
-```
-
-#### Example Usage
-
-<i>Without WHERE condition</i>
+Scaffold a model with `php do model Posts`:
 
 ```php
+<?php
 
-$model = new YourModel();
-$columns = ['id', 'name', 'email'];
-$result = $model->select($columns);
+namespace App\Models;
+
+use Sphp\Core\Models;
+
+class Posts extends Models
+{
+    protected $table = 'posts';
+
+    protected $fillables = [
+        'user_id',
+        'title',
+        'body',
+        'status',
+    ];
+}
 ```
 
-<i>With WHERE condition</i>
+- **`$table`**: Database table name.
+- **`$fillables`**: Mass-assignment allowlist. `create()` and `update()` automatically intersect incoming arrays with `$fillables` so unexpected fields (like `csrf_token` or `role`) are never written.
+
+## Creating Records
 
 ```php
-
-$model = new YourModel();
-$columns = ['id', 'name', 'email'];
-$where = ['id' => 1];
-$result = $model->select($columns, $where);
+Posts::create([
+    'user_id' => 1,
+    'title' => 'Hello S-PHP 3',
+    'body' => 'Zero-bloat PHP framework.',
+    'status' => 'published',
+]);
 ```
 
-### 3. Find by ID (Get a Single Record)
+Throws an exception if none of the provided keys are listed in `$fillables`.
 
-The findByID method retrieves a single record by its id.
+## Reading Records
 
-``` php
-
-public function findByID($id)
-$id: The unique identifier for the record you want to retrieve.
-```
-
-#### Example Usage
+### `findByID($id)` & `findOne(array $where)`
 
 ```php
+$post = Posts::findByID(1); // array|null
 
-$model = new YourModel();
-$id = 1;
-$result = $model->findByID($id);
-
+$user = Users::findOne(['email' => 'alice@example.com']); // array|null
 ```
 
-
-This will return the record where the id matches the provided value.
-
-### 4. Update Operation
-
-The update method allows you to modify an existing record. You need to specify the record's id and the data you want to update.
-
+### `select(array $columns, array $where = [], string $orderBy = '', int $limit = 0, int $offset = 0)`
 
 ```php
+// Select all posts (specific columns)
+$all = Posts::select(['id', 'title', 'created_at']);
 
-public function update($request, $id)
-$request: An associative array containing the fields to be updated.
-$id: The unique identifier of the record you want to update.
+// Equality WHERE + ordering + limit/offset
+$recent = Posts::select(
+    columns: ['id', 'title'],
+    where: ['status' => 'published'],
+    orderBy: 'id DESC',
+    limit: 10,
+    offset: 0
+);
 ```
 
-#### Example Usage
+### Safe `WHERE` Operators
+
+`$where` accepts both associative equality pairs (`['col' => $val]`, where `null` generates `IS NULL`) and explicit operator tuples (`['col', 'OP', $val]`):
 
 ```php
-$model = new YourModel();
-$request = [
-    'name' => 'Jane Doe',
-    'email' => 'jane.doe@example.com'
-];
-$id = 1;
-$model->update($request, $id);
+$results = Users::select(
+    ['id', 'name', 'email'],
+    [
+        ['role', '=', 'admin'],
+        ['verified', '=', 1],
+        ['email', 'LIKE', '%@example.com'],
+        ['id', 'IN', [1, 2, 3]],
+        ['deleted_at', 'IS NULL'],
+    ]
+);
 ```
 
-In this example, the record with id = 1 will have its name and email updated with the values from the $request array.
+Supported operators (validated against an allowlist; values are always bound as PDO parameters):
 
-### 5. Delete Operation
+`=`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `IN`, `NOT IN`, `IS NULL`, `IS NOT NULL`
 
-The delete method removes a record from the database based on its id.
+## Counting & Pagination
+
+### `count(array $where = []): int`
 
 ```php
-public function delete($id)
+$verifiedCount = Users::count([['verified', '=', 1]]);
 ```
 
-#### Example Usage
+### `paginate(int $page = 1, int $perPage = 15, array $where = [], string $orderBy = 'id DESC', array $columns = ['*']): array`
 
 ```php
-$model = new YourModel();
-$id = 1;
-$model->delete($id);
+$result = Posts::paginate(
+    page: (int) Request::query('page', 1),
+    perPage: 15,
+    where: ['status' => 'published'],
+    orderBy: 'id DESC',
+    columns: ['id', 'title', 'created_at']
+);
 ```
 
-This will delete the record with the specified id from the database.
+Returns:
 
+```php
+[
+    'data' => [/* rows for current page */],
+    'total' => 42,
+    'per_page' => 15,
+    'current_page' => 1,
+    'last_page' => 3,
+]
+```
+
+## Updating & Deleting Records
+
+```php
+// Update record where id = 1 (filtered by $fillables)
+Posts::update([
+    'title' => 'Updated Title',
+], 1);
+
+// Delete record where id = 1
+Posts::delete(1);
+```
+
+## Custom Model Helpers
+
+Follow the pattern in `app/Models/Users.php` to encapsulate model-specific logic such as password hashing:
+
+```php
+<?php
+
+namespace App\Models;
+
+use Sphp\Core\Models;
+use Utopia\Auth\Hashes\Bcrypt;
+
+class Users extends Models
+{
+    protected $table = 'users';
+    protected $fillables = ['email', 'name', 'password', 'verified', 'role'];
+
+    public static function findByEmail(string $email): ?array
+    {
+        return static::findOne(['email' => $email]);
+    }
+
+    public static function save(array $data)
+    {
+        $hasher = new Bcrypt();
+        $data['password'] = $hasher->hash($data['password']);
+        return static::create($data);
+    }
+}
+```

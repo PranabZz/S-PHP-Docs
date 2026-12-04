@@ -1,47 +1,63 @@
-# Contribution
+# Contribution & Testing
 
-## 1. Fork the Repository
-Go to the S-PHP GitHub Repository and click the Fork button at the top-right to create your own copy of the repository.
+Contributions to **S-PHP 3** and its documentation are welcome.
 
-## 2. Clone Your Fork
-Clone the repository to your local machine by running:
+## Contributing to S-PHP
 
-``` bash
+### 1. Fork & Clone
+
+Fork [PranabZz/S-PHP](https://github.com/PranabZz/S-PHP) on GitHub, then clone your fork locally:
+
+```bash
 git clone https://github.com/YOUR-USERNAME/S-PHP.git
+cd S-PHP
+composer install
+cp .env.example .env
+php do migrate
 ```
 
+### 2. Create a Feature Branch
 
-## 3. Create a New Branch
-Create a new branch to work on your changes:
+```bash
+git checkout -b feat/your-feature-name
+```
 
-``` bash
-git checkout -b your-feature-branch
-``` 
+### 3. Follow Project Conventions
 
-## 4. Make Your Changes
+- Follow PSR-4 namespaces (`Sphp\` for framework internals, `App\` for application code).
+- Keep implementations lightweight, readable, and dependency-minimal.
+- **UI Guidelines**: Keep interfaces clean and uncluttered—avoid adding decorative or fake status pills/badges (such as `● active` or `● live`).
 
-Make the necessary changes or additions. Be sure to follow the project’s coding style and conventions.
+### 4. Run the Test Suite
 
-## 5. Commit Your Changes
-After making changes, commit them with a descriptive message:
+Run all test scripts in `tests/` before opening a pull request:
+
+```bash
+php tests/framework_test.php
+php tests/core_security_test.php
+php tests/queue_test.php
+php tests/dev_dashboard_test.php
+php tests/mail_test.php
+php tests/benchmark_workers.php
+```
+
+### 5. Commit, Push & Open a Pull Request
 
 ```bash
 git add .
-git commit -m "Brief description of the changes"
+git commit -m "feat: describe your change"
+git push origin feat/your-feature-name
 ```
 
-## 6. Push Changes to Your Fork
-Push your changes back to your fork on GitHub:
+Open a Pull Request against `PranabZz/S-PHP` describing what changed and how you tested it.
 
-``` bash
-git push origin your-feature-branch
-``` 
+## Contributing to Documentation
 
-## 7. Create a Pull Request
+This site is built with [VitePress](https://vitepress.dev/) in [PranabZz/S-PHP-Docs](https://github.com/PranabZz/S-PHP-Docs):
 
-Go to the original repository, switch to the Pull Requests tab, and click New Pull Request. Choose your branch and submit it.
-
-## 8. Wait for Review
-
-Your pull request will be reviewed. If everything looks good, it will be merged. If revisions are needed, you’ll be informed.
-
+```bash
+npm install
+npm run docs:dev     # Local dev server with live reload
+npm run docs:build   # Production build verification
+npm run docs:preview # Preview production build locally
+```
