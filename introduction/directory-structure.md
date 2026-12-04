@@ -97,6 +97,7 @@ s-php/
 │   └── index.php                # HTTP front controller
 ├── tests/                       # Runnable test suites & worker benchmark
 ├── .env.example                 # Environment template
+├── AGENTS.md                    # AI coding agent blueprint (CLAUDE.md symlinked)
 ├── Command.php                  # CLI command router
 ├── Dockerfile                   # PHP 8.3 Apache container
 ├── docker-compose.yaml          # SQLite / MySQL / PostgreSQL profiles

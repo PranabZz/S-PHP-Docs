@@ -92,6 +92,7 @@ import{_ as n,c as a,a2 as p,o as e}from"./chunks/framework.BQmytedh.js";const u
 <span class="line"><span>│   └── index.php                # HTTP front controller</span></span>
 <span class="line"><span>├── tests/                       # Runnable test suites &amp; worker benchmark</span></span>
 <span class="line"><span>├── .env.example                 # Environment template</span></span>
+<span class="line"><span>├── AGENTS.md                    # AI coding agent blueprint (CLAUDE.md symlinked)</span></span>
 <span class="line"><span>├── Command.php                  # CLI command router</span></span>
 <span class="line"><span>├── Dockerfile                   # PHP 8.3 Apache container</span></span>
 <span class="line"><span>├── docker-compose.yaml          # SQLite / MySQL / PostgreSQL profiles</span></span>

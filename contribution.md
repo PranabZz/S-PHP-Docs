@@ -33,11 +33,7 @@ git checkout -b feat/your-feature-name
 Run all test scripts in `tests/` before opening a pull request:
 
 ```bash
-php tests/framework_test.php
-php tests/core_security_test.php
-php tests/queue_test.php
-php tests/dev_dashboard_test.php
-php tests/mail_test.php
+php do test
 php tests/benchmark_workers.php
 ```
 

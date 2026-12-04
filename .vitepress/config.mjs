@@ -17,12 +17,15 @@ export default defineConfig({
     nav: [
       { text: 'Home', link: '/' },
       { text: 'Guide', link: '/getting-started/installation' },
+      { text: 'AI Prototyping', link: '/ai/prototyping' },
       { text: 'CLI', link: '/cli/commands' },
       {
         text: 'v3.0',
         items: [
           { text: 'What is S-PHP 3?', link: '/introduction/what-is-sphp' },
           { text: 'Key Features', link: '/introduction/features' },
+          { text: 'llms.txt', link: '/llms.txt', target: '_blank' },
+          { text: 'llms-full.txt', link: '/llms-full.txt', target: '_blank' },
           { text: 'Releases', link: 'https://github.com/PranabZz/S-PHP/releases' }
         ]
       }
@@ -41,7 +44,8 @@ export default defineConfig({
         text: 'Getting Started',
         items: [
           { text: 'Installation & Docker', link: '/getting-started/installation' },
-          { text: 'Configuration', link: '/getting-started/configuration' }
+          { text: 'Configuration', link: '/getting-started/configuration' },
+          { text: 'AI Prototyping Guide', link: '/ai/prototyping' }
         ]
       },
       {

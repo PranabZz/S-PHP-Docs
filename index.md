@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: "S-PHP 3"
-  text: "Build fast. Stay lightweight."
-  tagline: "A lightweight, zero-bloat MVC PHP framework with routing, multi-DB models, queues & workers, auth, reusable UI components, and a live CLI dev dashboard."
+  text: "Build fast. Prototype with AI."
+  tagline: "Zero-bloat MVC PHP framework with zero-config SQLite, plain SQL migrations, built-in auth, queues, UI components, AGENTS.md, and llms.txt—built for rapid human and AI prototypes."
   image:
     src: /logo.png
     alt: S-PHP 3 Logo
@@ -13,18 +13,26 @@ hero:
       text: Get Started
       link: /getting-started/installation
     - theme: alt
-      text: What's New in v3
-      link: /introduction/what-is-sphp
+      text: AI Prototyping Guide
+      link: /ai/prototyping
+    - theme: alt
+      text: llms-full.txt
+      link: /llms-full.txt
+      target: _blank
     - theme: alt
       text: GitHub
       link: https://github.com/PranabZz/S-PHP
 
 features:
+  - title: Built for AI Prototyping
+    details: Ships with AGENTS.md, CLAUDE.md, /llms.txt, /llms-full.txt, one-command `php do resource`, and `php do test` so coding agents ship working prototypes on the first try.
+    link: /ai/prototyping
+
   - title: Live Dev Dashboard (php do up)
-    details: Run your PHP server, queue worker, live error/debug log tail, and CPU/RAM monitor together in a single interactive terminal UI.
+    details: Run your PHP server, queue worker, live error/debug log tail, and CPU/RAM monitor together—or pass `--plain` for clean non-TTY streaming.
     link: /cli/commands
 
-  - title: Multi-Database & Migrations
+  - title: Multi-Database & Plain SQL Migrations
     details: Zero-config SQLite out of the box with seamless MySQL and PostgreSQL support, timestamped SQL migrations, static models, count(), and paginate().
     link: /database/connection
 
@@ -36,11 +44,7 @@ features:
     details: Full session auth (login, registration, profile settings, password reset, HMAC-signed email verification) plus SHA-256 hashed Bearer tokens for /api/* routes.
     link: /features/authentication
 
-  - title: Router, Validation & Security
-    details: Full REST verbs with _method spoofing, route groups, middleware chains, automatic CSRF validation on web routes, pipe-delimited Request::validate(), and an interactive debug error page.
+  - title: Router, Validation & UI Components
+    details: Full REST verbs with _method spoofing, auto-CSRF, Request::validate(), interactive debug error page, @layout/@component UI kit, and ESMTP/log mailer.
     link: /core-concepts/routing
-
-  - title: Views, UI Components & Services
-    details: Build pages with @layout() and @component() (button, input, badge, theme-toggle, bottom-right toaster), ESMTP mail with local log mode, DB cache(), and priority events.
-    link: /core-concepts/views-and-ui
 ---

@@ -85,17 +85,20 @@ Subdirectories in class names (e.g. `Admin/UserController`) automatically create
 
 | Command | Output Path | Base Class / Template |
 | --- | --- | --- |
+| `php do resource Name` | Migration + Model + Controller + View | Full feature scaffold in one command |
 | `php do controller Name` | `app/Controllers/{Name}.php` | Extends `Sphp\Core\Controller` |
-| `php do model Name` | `app/Models/{Name}.php` | Extends `Sphp\Core\Models` |
+| `php do model Name` | `app/Models/{Name}.php` | Extends `Sphp\Core\Models` with `$table` & `$fillables` |
 | `php do middleware Name` | `app/Middleware/{Name}.php` | Generates `handle(): mixed` method |
 | `php do job Name` | `app/Jobs/{Name}.php` | Implements `Sphp\Queue\JobInterface` |
-| `php do views path/name` | `app/views/{path/name}.php` | Creates a view stub |
+| `php do views path/name` | `app/views/{path/name}.php` | Generates `@layout('main', ...)` + `@component('toaster')` starter |
 | `php do migration name` | `app/Database/{YYYYMMDDHHMMSS}_{name}.sql` | Creates a timestamped SQL migration |
+| `php do test [filter]` | *(stdout / exit code)* | Runs `tests/*_test.php` suites |
 | `php do help` | *(stdout)* | Displays the full command reference |
 
 ### Examples
 
 ```bash
+php do resource Tasks
 php do controller Admin/InvoiceController
 php do model Invoices
 php do middleware AdminOnly
@@ -111,11 +114,11 @@ php do migration create_invoices
 S-PHP 3 includes zero-dependency runnable PHP tests and a queue throughput benchmark in `tests/`:
 
 ```bash
-php tests/framework_test.php
-php tests/core_security_test.php
-php tests/queue_test.php
-php tests/dev_dashboard_test.php
-php tests/mail_test.php
+# Run all tests/*_test.php suites (exits non-zero if any fails)
+php do test
+
+# Run a single filtered test suite (e.g., queue_test.php, cli_test.php)
+php do test queue
 
 # Real SendWelcomeMail throughput & multi-worker concurrency benchmark
 php tests/benchmark_workers.php

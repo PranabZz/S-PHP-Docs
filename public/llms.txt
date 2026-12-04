@@ -1,0 +1,36 @@
+# S-PHP 3
+
+> Lightweight, zero-bloat MVC PHP 8.1+ framework built for rapid human and AI prototyping: zero-config SQLite (plus MySQL & PostgreSQL), plain SQL migrations, DB queues & workers, session auth + Bearer API tokens, Tailwind UI components, and a single-command dev & test workflow.
+
+- Full single-file LLM reference: https://docs-delta-amber.vercel.app/llms-full.txt
+- Repository (includes `AGENTS.md` / `CLAUDE.md`): https://github.com/PranabZz/S-PHP
+
+## Critical Rules (Do Not Confuse With Laravel)
+
+- Namespaces are `Sphp\Core\*`, `Sphp\Auth\*`, `Sphp\Queue\*`, `Sphp\Cache\*`, `Sphp\Services\*` (never `Illuminate\*`).
+- Models extend `Sphp\Core\Models` (plural) and declare `protected $table` and `protected $fillables` (plural).
+- Routes use `$router->get('/path/{id}', Ctrl::class, 'method', Mw::class);` and end with `$router->dispatch();`.
+- Views are plain PHP with `@layout('main', ['title' => '...'])` and `@component('name', [...])` (never Blade `{{ }}` or `@foreach`).
+- Non-`/api` forms require `<?php csrf(); ?>` and use `<input type="hidden" name="_method" value="PUT|PATCH|DELETE">` for method spoofing.
+- Scaffold full features with `php do resource Name`, migrate with `php do migrate`, verify with `php do test`, and run non-TTY dev stack with `php do up --plain`.
+
+## Documentation
+
+- [AI Prototyping Guide](https://docs-delta-amber.vercel.app/ai/prototyping): Why S-PHP 3 works for AI agents, starter prompt, Laravel-vs-S-PHP cheat sheet, and CRUD recipe
+- [What is S-PHP 3?](https://docs-delta-amber.vercel.app/introduction/what-is-sphp): Framework overview and v3 highlights
+- [Directory Structure](https://docs-delta-amber.vercel.app/introduction/directory-structure): Exact PSR-4 layout (`Sphp/` and `app/`)
+- [Installation & Docker](https://docs-delta-amber.vercel.app/getting-started/installation): Local quick start and Docker Compose profiles
+- [Configuration](https://docs-delta-amber.vercel.app/getting-started/configuration): `.env` variables and `app/config/config.php`
+- [Routing](https://docs-delta-amber.vercel.app/core-concepts/routing): Web & API routing, groups, middleware, CSRF, CORS
+- [Controllers & APIs](https://docs-delta-amber.vercel.app/core-concepts/controllers): `Controller`, `ApiController`, and `Response`
+- [Request & Validation](https://docs-delta-amber.vercel.app/core-concepts/request-and-validation): `Request` helpers and `Validator` rules
+- [Views & UI Components](https://docs-delta-amber.vercel.app/core-concepts/views-and-ui): `@layout`, `@component`, `button`, `input`, `badge`, `theme-toggle`, `toaster`
+- [Error Handling](https://docs-delta-amber.vercel.app/core-concepts/error-handling): Debug view, JSON/CLI renderers, secret masking
+- [Database & Migrations](https://docs-delta-amber.vercel.app/database/connection): Multi-DB PDO and cross-driver SQL migrations
+- [Models & CRUD](https://docs-delta-amber.vercel.app/database/crud): Static & instance queries, safe `WHERE` operators, `count()`, `paginate()`
+- [Authentication & API Tokens](https://docs-delta-amber.vercel.app/features/authentication): Session `Auth`, verification, password reset, `PersonalAccessToken`
+- [Queues & Workers](https://docs-delta-amber.vercel.app/features/queues): `JobInterface`, `dispatch()`, atomic workers, `failed_jobs`
+- [Mail, Cache & Events](https://docs-delta-amber.vercel.app/features/mail-cache-events): `SMTPMailer` (`smtp`/`log`), `cache()`, `Event`
+- [CLI & Live Dev Dashboard](https://docs-delta-amber.vercel.app/cli/commands): `php do` reference (`up`, `resource`, `test`, `migrate`, `work`)
+- [Helper Functions](https://docs-delta-amber.vercel.app/utilities/helper-functions): Global helpers in `Sphp/function.php`
+- [Middleware & Service Container](https://docs-delta-amber.vercel.app/advanced/custom-middleware): Custom middleware and `Sphp\Core\App`
